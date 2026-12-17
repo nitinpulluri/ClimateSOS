@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { LogOut, Type } from 'lucide-react';
@@ -103,13 +103,13 @@ export default function VolunteerLayout() {
           transition={{ duration: 0.22 }}
         >
           {onSetup ? (
-            <Outlet context={{ overview: data, reload }} />
+            <Suspense fallback={<SkeletonList rows={4} />}><Outlet context={{ overview: data, reload }} /></Suspense>
           ) : loading && !data ? (
             <SkeletonList />
           ) : !data ? (
             <ErrorState onRetry={reload} />
           ) : (
-            <Outlet context={{ overview: data, reload } satisfies VolunteerCtx} />
+            <Suspense fallback={<SkeletonList rows={4} />}><Outlet context={{ overview: data, reload } satisfies VolunteerCtx} /></Suspense>
           )}
         </motion.div>
       </main>

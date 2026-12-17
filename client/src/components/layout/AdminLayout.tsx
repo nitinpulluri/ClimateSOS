@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -236,7 +236,7 @@ export default function AdminLayout() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <Outlet />
+              <Suspense fallback={<SkeletonList rows={4} />}><Outlet /></Suspense>
             </motion.div>
           )}
         </main>

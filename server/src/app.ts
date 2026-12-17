@@ -57,9 +57,16 @@ export function createApp() {
   app.use('/api', notFoundHandler);
 
   if (clientDist) {
-    app.use(express.static(clientDist, { maxAge: '1h', index: false }));
-    // SPA fallback: every non-API route renders the React app.
-    app.get(/^(?!\/api|\/socket\.io).*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+    // Hashed build files never change, so they can be cached for a long time.
+    app.use(express.static(clientDist, { maxAge: '1y', immutable: true, index: false }));
+    // A missing build file must be a 404, not index.html, or an old open page breaks blank.
+    app.get(/^\/assets\//, (_req, res) => res.status(404).end());
+    // SPA fallback: every non-API route renders the React app. index.html is never cached,
+    // so phones always pick up the latest build after an update.
+    app.get(/^(?!\/api|\/socket\.io).*/, (_req, res) => {
+      res.set('Cache-Control', 'no-cache');
+      res.sendFile(path.join(clientDist, 'index.html'));
+    });
   }
 
   app.use(errorHandler);

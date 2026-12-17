@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { SkeletonList } from '@/components/ui';
+import { Suspense, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Home, LogOut, Navigation, Type } from 'lucide-react';
@@ -155,7 +156,7 @@ export default function CitizenLayout() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.22 }}
         >
-          <Outlet context={{ overview: data, loading, error, reload } satisfies CitizenCtx} />
+          <Suspense fallback={<SkeletonList rows={4} />}><Outlet context={{ overview: data, loading, error, reload } satisfies CitizenCtx} /></Suspense>
         </motion.div>
       </main>
 
