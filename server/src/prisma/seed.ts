@@ -267,7 +267,7 @@ async function main() {
   ]);
 
   const admin = await prisma.user.create({
-    data: { name: 'GHMC Control Room', phone: '9000000000', passwordHash: adminHash, role: 'ADMIN', preferredLanguage: 'en' },
+    data: { id: 'demo-9000000000', name: 'GHMC Control Room', phone: '9000000000', passwordHash: adminHash, role: 'ADMIN', preferredLanguage: 'en' },
   });
 
   /* ---------- hazard zone ---------- */
@@ -285,7 +285,7 @@ async function main() {
   const profiles: SeededProfile[] = [];
   for (const fam of FAMILIES) {
     const owner = await prisma.user.create({
-      data: { name: fam.owner.name, phone: fam.owner.phone, passwordHash: citizenHash, role: 'CITIZEN', preferredLanguage: fam.owner.lang },
+      data: { id: `demo-${fam.owner.phone}`, name: fam.owner.name, phone: fam.owner.phone, passwordHash: citizenHash, role: 'CITIZEN', preferredLanguage: fam.owner.lang },
     });
     // Family members share a house: one jitter per family.
     const [baseLat, baseLng] = LOCALITIES[fam.people[0].locality];
@@ -331,7 +331,7 @@ async function main() {
   const volunteers: { id: string; userId: string; name: string; lat: number; lng: number }[] = [];
   for (const v of VOLUNTEERS) {
     const user = await prisma.user.create({
-      data: { name: v.name, phone: v.phone, passwordHash: volunteerHash, role: 'VOLUNTEER', preferredLanguage: v.skills.includes('TELUGU') ? 'te' : 'en' },
+      data: { id: `demo-${v.phone}`, name: v.name, phone: v.phone, passwordHash: volunteerHash, role: 'VOLUNTEER', preferredLanguage: v.skills.includes('TELUGU') ? 'te' : 'en' },
     });
     const row = await prisma.volunteerProfile.create({
       data: {
