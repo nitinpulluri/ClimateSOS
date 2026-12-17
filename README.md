@@ -10,6 +10,8 @@
 - **Guest SOS:** name + phone + one tap creates a scored help request; the guest tracks the volunteer live on the same page.
 - Registered vulnerable people still get scored, matched and auto-escalated first. That is the USP.
 - Public counts on the landing page show real sign-ups only (seeded demo users are flagged `isDemo`).
+- **Describe needs in your own words (AI):** on the registration form a person types their difficulties in English, Telugu or Hindi ("my mother can't walk since her stroke and uses oxygen at night"). Claude (`claude-opus-5-5`, structured output) maps it to mobility, medical, impairment, pregnancy and household needs, ticks the boxes for review, and writes a summary for the volunteer. With no Claude credentials it falls back to an offline keyword matcher (`server/src/services/needsService.ts`), so it never breaks. Endpoint: `POST /api/profiles/understand`.
+- **Siren + vibration on the victim's phone:** when the control room broadcasts, signed-in citizens get a 5-second siren, vibration (Android), a system notification and the full-screen alert.
 - Maps use free OpenStreetMap tiles with automatic fallback to Esri World Street Map; no API key.
 
 Public API: `GET /api/public/live`, `POST /api/public/sos`, `GET /api/public/requests/:id`.
@@ -82,7 +84,7 @@ React 18, Vite, TypeScript, Tailwind (design tokens as CSS variables), Framer Mo
 
 ## Run it (3 commands)
 
-Requires Node 18.18+.
+Requires Node 18.18+. Optional: `ANTHROPIC_API_KEY` in `server/.env` (or `ant auth login`) turns on the AI needs reader.
 
 ```bash
 cp .env.example server/.env      # then set JWT_SECRET to any long random string
