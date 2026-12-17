@@ -14,6 +14,7 @@ import { LANGUAGE_NAMES, useT } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { Logo } from './Logo';
 import { AlertModal } from '@/features/alerts/AlertModal';
+import { playSiren } from '@/lib/siren';
 
 export interface CitizenCtx {
   overview: CitizenOverviewDTO | null;
@@ -84,7 +85,14 @@ export default function CitizenLayout() {
     socket.emit('rooms:refresh');
   }, [socket, data?.profiles.length]);
 
-  useSocketEvent('alert:broadcast', () => void reload());
+  useSocketEvent('alert:broadcast', (a) => {
+    void reload();
+    playSiren(5);
+    navigator.vibrate?.([600, 200, 600, 200, 600, 200, 600]); // Android only; iPhone Safari has no vibration API
+    if ('alert' in a && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification(`⚠ ${a.alert.title}`, { body: a.alert.messageEn, tag: a.alert.id });
+    }
+  });
   useSocketEvent('checkin:updated', () => void reload());
   useSocketEvent('profile:updated', () => void reload());
   useSocketEvent('shelter:updated', () => void reload());
