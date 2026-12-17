@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import type { Role } from '@shared/types';
 import { AppError } from '../utils/errors';
+import { prisma } from '../prisma/client';
 
 export interface AuthUser {
   id: string;
@@ -42,8 +43,16 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const token = header?.startsWith('Bearer ') ? header.slice(7) : null;
   const user = token ? verifyToken(token) : null;
   if (!user) return next(AppError.unauthorized());
-  req.user = user;
-  next();
+  // The account may be gone (e.g. the demo data was reset): ask them to sign in again
+  // instead of failing later with a database error.
+  prisma.user
+    .findUnique({ where: { id: user.id }, select: { id: true } })
+    .then((found) => {
+      if (!found) return next(AppError.unauthorized());
+      req.user = user;
+      next();
+    })
+    .catch(next);
 }
 
 /** Role guard; use after requireAuth. */
