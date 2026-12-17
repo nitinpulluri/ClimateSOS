@@ -4,6 +4,7 @@ import { myRequests } from '../services/requestQueries';
 import { createRequest } from '../services/requestService';
 import { currentUser } from '../middleware/auth';
 import { send } from '../utils/http';
+import { understandNeeds } from '../services/needsService';
 import type { z } from 'zod';
 import type { adminProfileSchema, profileQuerySchema } from '../validators/schemas';
 
@@ -38,3 +39,5 @@ export const createByPhone = async (req: Request, res: Response) => {
     : null;
   return send(res, { profile, request }, 201);
 };
+
+export const understand = async (req: Request, res: Response) => send(res, await understandNeeds((req.body as { text: string }).text));

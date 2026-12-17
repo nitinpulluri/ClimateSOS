@@ -3,7 +3,7 @@ import { useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Accessibility, Baby, BedDouble, Brain, Car, Crosshair, Ear, Eye, Footprints, HeartPulse, Home, Pill, Syringe, User, UserRound, Users, Wind, Droplets } from 'lucide-react';
+import { Accessibility, Baby, BedDouble, Brain, Car, Crosshair, Ear, Eye, Footprints, HeartPulse, Home, Pill, Syringe, User, UserRound, Users, Wind, Droplets, Sparkles } from 'lucide-react';
 import type { CitizenProfileDTO, Language, MedicalDependency, Mobility, ScoreItem, PriorityLevel } from '@shared/types';
 import { MEDICAL_LABEL, MOBILITY_LABEL } from '@shared/labels';
 import { api, ApiError } from '@/lib/api';
@@ -65,6 +65,12 @@ const STEP_FIELDS: FieldPath<ProfileValues>[][] = [
 const MOBILITY_ICON: Record<Mobility, typeof User> = { INDEPENDENT: Footprints, NEEDS_ASSISTANCE: UserRound, WHEELCHAIR: Accessibility, BEDRIDDEN: BedDouble };
 const MED_ICON: Record<MedicalDependency, typeof User> = { OXYGEN: Wind, DIALYSIS: Droplets, INSULIN: Syringe, OTHER: Pill };
 
+interface Understood {
+  mobility: Mobility; medicalDependencies: MedicalDependency[]; visualImpairment: boolean; hearingImpairment: boolean; cognitiveImpairment: boolean;
+  pregnant: boolean; pregnancyTrimester: number | null; livesAlone: boolean; childrenUnder5Count: number;
+  summary: string; findings: string[]; source: 'ai' | 'keywords';
+}
+
 interface Preview { score: number; level: PriorityLevel; breakdown: ScoreItem[]; zones: string[] }
 
 /**
@@ -78,6 +84,9 @@ export function ProfileWizard({ initial, onSubmit, submitLabel, startAt = 0, ope
   const [dir, setDir] = useState(1);
   const [forSelf, setForSelf] = useState<boolean | null>(startAt > 0 ? false : null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [story, setStory] = useState('');
+  const [understood, setUnderstood] = useState<Understood | null>(null);
+  const [reading, setReading] = useState(false);
   const geo = useGeolocation();
   const form = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: initial, mode: 'onTouched' });
   const { register, watch, setValue, trigger, formState, handleSubmit, setError } = form;
@@ -119,6 +128,30 @@ export function ProfileWizard({ initial, onSubmit, submitLabel, startAt = 0, ope
       } else notify.error(err);
     }
   });
+
+  // Free-text needs: the server reads it (Claude AI, or keywords offline) and we tick the boxes.
+  const understand = async () => {
+    setReading(true);
+    try {
+      const r = await api.post<Understood>('/profiles/understand', { text: story });
+      setValue('mobility', r.mobility);
+      setValue('medicalDependencies', r.medicalDependencies);
+      setValue('visualImpairment', r.visualImpairment);
+      setValue('hearingImpairment', r.hearingImpairment);
+      setValue('cognitiveImpairment', r.cognitiveImpairment);
+      setValue('pregnant', r.pregnant);
+      setValue('pregnancyTrimester', r.pregnant ? r.pregnancyTrimester : null);
+      setValue('livesAlone', r.livesAlone);
+      setValue('childrenUnder5Count', Math.min(10, Math.max(0, r.childrenUnder5Count)));
+      // Keep the person's own words (and the summary) for the volunteer.
+      if (!v.notes.includes(story.trim())) setValue('notes', `${story.trim()}\n— ${r.summary}${v.notes ? `\n${v.notes}` : ''}`.slice(0, 500));
+      setUnderstood(r);
+    } catch (err) {
+      notify.error(err);
+    } finally {
+      setReading(false);
+    }
+  };
 
   const toggleMed = (m: MedicalDependency) =>
     setValue('medicalDependencies', v.medicalDependencies.includes(m) ? v.medicalDependencies.filter((x) => x !== m) : [...v.medicalDependencies, m]);
@@ -171,6 +204,22 @@ export function ProfileWizard({ initial, onSubmit, submitLabel, startAt = 0, ope
             {step === 2 && (
               <>
                 <h2 className="text-xl font-bold">{t('healthQuestion')}</h2>
+                <div className="card space-y-3 border-primary/30 bg-primary/5 p-4">
+                  <h3 className="flex items-center gap-2 font-bold"><Sparkles className="h-5 w-5 text-primary" /> {t('describeTitle')}</h3>
+                  <p className="text-sm text-muted">{t('describeHint')}</p>
+                  <Textarea label={t('describeTitle')} placeholder={t('describePlaceholder')} rows={3} maxLength={1000} value={story} onChange={(ev) => setStory(ev.target.value)} />
+                  <Button variant="secondary" className="w-full" icon={<Sparkles className="h-4 w-4" />} loading={reading} disabled={story.trim().length < 3} onClick={understand}>{t('describeButton')}</Button>
+                  {understood && (
+                    <div className="space-y-2 rounded-xl bg-surface p-3 text-sm" role="status">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold">{t('describeApplied')}</span>
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">{understood.source === 'ai' ? t('describeAi') : t('describeKeywords')}</span>
+                      </div>
+                      <p>{understood.summary}</p>
+                      {understood.findings.length > 0 && <ul className="list-disc space-y-0.5 pl-5 text-muted">{understood.findings.map((f) => <li key={f}>{f}</li>)}</ul>}
+                    </div>
+                  )}
+                </div>
                 <p className="text-sm text-muted">{t('healthHint')}</p>
                 <h3 className="label pt-2">{t('mobility')}</h3>
                 <div className="grid gap-2 sm:grid-cols-2">

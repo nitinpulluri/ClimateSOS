@@ -84,6 +84,8 @@ export const profileBaseSchema = z
     pregnancyTrimester: p.pregnant ? (p.pregnancyTrimester ?? null) : null,
   }));
 
+export const understandNeedsSchema = z.object({ text: z.string().trim().min(3, 'Tell us a little more').max(1000) });
+
 export type ProfileInput = z.infer<typeof profileBaseSchema>;
 
 /** Control-room "Register by phone call": same fields, plus the caller's phone to own the record. */

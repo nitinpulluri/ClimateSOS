@@ -44,6 +44,7 @@ api.patch('/auth/me', requireAuth, validate({ body: v.updateMeSchema }), auth.up
 api.get('/profiles', requireAuth, requireRole('ADMIN', 'CITIZEN'), validate({ query: v.profileQuerySchema }), profiles.list);
 api.get('/citizen/overview', requireAuth, CITIZEN, profiles.overview);
 api.get('/citizen/requests', requireAuth, CITIZEN, profiles.mine);
+api.post('/profiles/understand', requireAuth, validate({ body: v.understandNeedsSchema }), profiles.understand);
 api.post('/profiles/preview-score', requireAuth, validate({ body: v.profileBaseSchema }), profiles.preview);
 api.post('/profiles', requireAuth, CITIZEN, validate({ body: v.profileBaseSchema }), profiles.create);
 api.post('/profiles/by-phone', requireAuth, ADMIN, validate({ body: v.adminProfileSchema }), profiles.createByPhone);
